@@ -47,7 +47,11 @@ public class IntegrationTestFactory<TProgram, TDbContext> : WebApplicationFactor
                 cfg.AddConsumers(typeof(TProgram).Assembly);
             });
 
-            services.AddAuthentication("Test").AddScheme<AuthenticationSchemeOptions, TestAuthHandler>("Test", _ => { });
+            services.AddAuthentication(options =>
+                {
+                    options.DefaultAuthenticateScheme = "Test";
+                    options.DefaultChallengeScheme = "Test";
+                }).AddScheme<AuthenticationSchemeOptions, TestAuthHandler>("Test", _ => { });
 
             services.AddAuthorizationBuilder()
                 .AddPolicy("AdminOnly", policy => policy.RequireAssertion(_ => true))
