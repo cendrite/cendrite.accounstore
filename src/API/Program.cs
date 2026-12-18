@@ -1,41 +1,68 @@
+using System.Reflection;
+using API.Common;
+using API.Extensions;
+using Application.Extensions;
+using Infrastructure.Extensions;
+using Scalar.AspNetCore;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
+var configuration = builder.SetupConfiguration();
+
+builder.AddLogging();
+builder.Services.AddObservability();
+
+builder.Services.AddCorsPolicy();
+
+builder.Services.AddApplication(Assembly.Load("Application"));
+
+builder.Services.AddInfrastructure(configuration, Assembly.Load("Infrastructure"));
+
+builder.Services.AddAuthentication(configuration);
+
+builder.Services.AddEndpoints();
+
+builder.Services.AddExceptionHandler<UnauthorizedExceptionHandler>();
+builder.Services.AddProblemDetails();
+
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
+var logger = app.Services.GetRequiredService<ILogger<Program>>();
+
+app.UseExceptionHandler();
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.RegisterMinimalEndpoints();
+
+app.UseCors("Development");
+
+app.MapOpenApi();
+
+app.MapScalarApiReference(options =>
 {
-    app.MapOpenApi();
+    options.WithTitle("AccountStore.API V1")
+        .WithTheme(ScalarTheme.Purple)
+        .HideDarkModeToggle()
+        .WithDefaultHttpClient(ScalarTarget.JavaScript, ScalarClient.Axios);
+});
+
+if (builder.Environment.IsProduction())
+{
+    app.Services.ApplyPendingMigrations();
 }
 
-app.UseHttpsRedirection();
-
-var summaries = new[]
+try
 {
-    "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
-};
-
-app.MapGet("/weatherforecast", () =>
-    {
-        var forecast = Enumerable.Range(1, 5).Select(index =>
-                new WeatherForecast
-                (
-                    DateOnly.FromDateTime(DateTime.Now.AddDays(index)),
-                    Random.Shared.Next(-20, 55),
-                    summaries[Random.Shared.Next(summaries.Length)]
-                ))
-            .ToArray();
-        return forecast;
-    })
-    .WithName("GetWeatherForecast");
-
-app.Run();
-
-record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
-{
-    public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
+    logger.LogInformation("AccountStore.API is starting up");
+    app.Run();
 }
+catch (Exception ex)
+{
+    logger.LogCritical(ex, "Application start-up failed");
+    throw;
+}
+
+public partial class Program;
