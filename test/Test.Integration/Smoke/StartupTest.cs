@@ -10,10 +10,10 @@ public class StartupTest(IntegrationTestFactory<Program, AccountStoreDbContext> 
     [Fact]
     public async Task Host_starts_with_migrated_database()
     {
-        var applied = await Db.Database.GetAppliedMigrationsAsync();
+        var pending = await Db.Database.GetPendingMigrationsAsync();
         var response = await Client.GetAsync("/openapi/v1.json");
 
-        applied.Should().HaveCount(2);
+        pending.Should().BeEmpty();
         (await Db.OutboxMessage.CountAsync()).Should().Be(0);
         response.IsSuccessStatusCode.Should().BeTrue();
     }
