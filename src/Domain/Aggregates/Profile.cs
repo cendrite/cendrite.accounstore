@@ -15,7 +15,12 @@ public sealed class Profile : AggregateRoot
 
     private Profile() : base(Guid.Empty) { }
 
-    public Profile(Guid userId) : base(userId) { }
+    public Profile(Guid userId, string version, byte[] ciphertext, byte[]? avatar) : base(userId)
+    {
+        var result = Replace(version, ciphertext, avatar);
+        if (!result.Success)
+            throw new ArgumentException(result.Error!.Description);
+    }
 
     public Result Replace(string version, byte[] ciphertext, byte[]? avatar)
     {

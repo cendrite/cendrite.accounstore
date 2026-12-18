@@ -13,18 +13,35 @@ public sealed class AccountStore : AggregateRoot
 
     private AccountStore() : base(Guid.Empty) { }
 
-    public AccountStore(Guid userId) : base(userId) { }
+    public AccountStore(Guid userId, byte[] ciphertext) : base(userId)
+    {
+        var result = Validate(ciphertext);
+        if (!result.Success)
+            throw new ArgumentException(result.Error!.Description, nameof(ciphertext));
+
+        Ciphertext = ciphertext;
+        Version = 1;
+    }
 
     public Result Replace(int expectedVersion, byte[] ciphertext)
     {
         if (expectedVersion != Version)
             return Result.Fail(Error.Conflict($"Expected version {expectedVersion}, but the store is at version {Version}."));
 
-        if (!AllowedSizes.Contains(ciphertext.Length))
-            return Result.Fail(Error.Validation("The ciphertext must be padded to one of the allowed sizes."));
+        var result = Validate(ciphertext);
+        if (!result.Success)
+            return result;
 
         Ciphertext = ciphertext;
         Version++;
+
+        return Result.Ok();
+    }
+
+    private static Result Validate(byte[] ciphertext)
+    {
+        if (!AllowedSizes.Contains(ciphertext.Length))
+            return Result.Fail(Error.Validation("The ciphertext must be padded to one of the allowed sizes."));
 
         return Result.Ok();
     }

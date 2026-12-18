@@ -7,18 +7,42 @@ namespace Test.Unit.DomainTest;
 public class ProfileTest
 {
     private static readonly string Version = new('a', Profile.VersionLength);
-    private readonly Profile _sut = new(Guid.NewGuid());
+    private readonly Profile _sut = new(Guid.NewGuid(), Version, new byte[10], null);
+
+    [Fact]
+    public void Constructor_Should_Store_The_Values()
+    {
+        var userId = Guid.NewGuid();
+        var ciphertext = new byte[100];
+        var avatar = new byte[1000];
+
+        var profile = new Profile(userId, Version, ciphertext, avatar);
+
+        profile.Id.Should().Be(userId);
+        profile.Version.Should().Be(Version);
+        profile.Ciphertext.Should().BeSameAs(ciphertext);
+        profile.Avatar.Should().BeSameAs(avatar);
+    }
+
+    [Fact]
+    public void Constructor_Given_Invalid_Version_Should_Throw()
+    {
+        var act = () => new Profile(Guid.NewGuid(), "abc", new byte[100], null);
+
+        act.Should().Throw<ArgumentException>();
+    }
 
     [Fact]
     public void Replace_Given_Valid_Values_Should_Store_Them()
     {
+        var newVersion = new string('b', Profile.VersionLength);
         var ciphertext = new byte[100];
         var avatar = new byte[1000];
 
-        var result = _sut.Replace(Version, ciphertext, avatar);
+        var result = _sut.Replace(newVersion, ciphertext, avatar);
 
         result.Success.Should().BeTrue();
-        _sut.Version.Should().Be(Version);
+        _sut.Version.Should().Be(newVersion);
         _sut.Ciphertext.Should().BeSameAs(ciphertext);
         _sut.Avatar.Should().BeSameAs(avatar);
     }
