@@ -1,9 +1,11 @@
 using Application.Abstractions;
+using Application.Exceptions;
 using Domain.Abstractions;
 using Infrastructure.Persistence.Context;
 using Infrastructure.Persistence.Outbox;
 using Microsoft.EntityFrameworkCore;
 using Newtonsoft.Json;
+using Npgsql;
 
 namespace Infrastructure.Persistence.Repositories;
 
@@ -13,7 +15,19 @@ public class UnitOfWork(AccountStoreDbContext context) : IUnitOfWork
     {
         ConvertDomainEventsToOutboxMessages();
         UpdateAuditableEntities();
-        await context.SaveChangesAsync(cancellationToken);
+
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException e)
+        {
+            throw new ConcurrencyConflictException("The entity was modified by another writer.", e);
+        }
+        catch (DbUpdateException e) when (e.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            throw new ConcurrencyConflictException("A conflicting row already exists.", e);
+        }
     }
 
     private void ConvertDomainEventsToOutboxMessages()

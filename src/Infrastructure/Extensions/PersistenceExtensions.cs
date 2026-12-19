@@ -1,5 +1,6 @@
 using System.Reflection;
 using Application.Abstractions;
+using Application.Contracts;
 using Infrastructure.Persistence.Context;
 using Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
@@ -31,5 +32,7 @@ internal static class PersistenceExtensions
     {
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IOutboxRepository, OutboxRepository>();
+        services.AddScoped<IAccountStoreRepository, AccountStoreRepository>();
+        services.AddScoped<IProfileRepository, ProfileRepository>();
     }
 }
