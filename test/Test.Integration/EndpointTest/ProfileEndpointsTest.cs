@@ -1,0 +1,39 @@
+using System.Net;
+using System.Net.Http.Json;
+using FluentAssertions;
+using Infrastructure.Persistence.Context;
+using Microsoft.EntityFrameworkCore;
+using Test.Integration.Setup;
+using Test.Integration.Setup.TestAuth;
+
+namespace Test.Integration.EndpointTest;
+
+public class ProfileEndpointsTest(IntegrationTestFactory<Program, AccountStoreDbContext> factory) : IntegrationTestBase(factory)
+{
+    private Task<HttpResponseMessage> Post(string version, int ciphertext = 100, int? avatar = null) =>
+        Client.PostAsJsonAsync("api/profile", new
+        {
+            Version = version,
+            Ciphertext = new byte[ciphertext],
+            Avatar = avatar is null ? null : new byte[avatar.Value]
+        });
+
+    [Fact]
+    public async Task Post_Should_Store_The_Profile_For_The_Caller()
+    {
+        var response = await Post(new string('a', 64), avatar: 1024);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var stored = await Db.Profile.AsNoTracking().SingleAsync(p => p.Id == TestAuthHandler.UserId);
+        stored.Version.Should().Be(new string('a', 64));
+        stored.Avatar.Should().HaveCount(1024);
+    }
+
+    [Fact]
+    public async Task Post_Given_Invalid_Version_Should_Return_BadRequest()
+    {
+        var response = await Post("abc");
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+}
