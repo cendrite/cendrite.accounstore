@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Application.Features.Profile.Queries.Get;
 using FluentAssertions;
 using Infrastructure.Persistence.Context;
 using Microsoft.EntityFrameworkCore;
@@ -35,5 +36,26 @@ public class ProfileEndpointsTest(IntegrationTestFactory<Program, AccountStoreDb
         var response = await Post("abc");
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task Get_Should_Return_The_Profile_With_That_Version()
+    {
+        await Post(new string('b', 64), ciphertext: 200, avatar: 1024);
+
+        var response = await Client.GetAsync($"api/profile/{new string('b', 64)}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var profile = (await response.Content.ReadFromJsonAsync<GetProfileDto>())!;
+        profile.Ciphertext.Should().HaveCount(200);
+        profile.Avatar.Should().HaveCount(1024);
+    }
+
+    [Fact]
+    public async Task Get_Given_Unknown_Version_Should_Return_NotFound()
+    {
+        var response = await Client.GetAsync($"api/profile/{new string('c', 64)}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 }
