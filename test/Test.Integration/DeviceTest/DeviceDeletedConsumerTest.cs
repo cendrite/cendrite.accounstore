@@ -1,28 +1,44 @@
+using Application.Abstractions;
+using Application.Contracts;
 using Application.Features.Device.Consumers;
 using Cendrite.Message.Contracts.Messages.Device;
+using FakeItEasy;
 using FluentAssertions;
 using Infrastructure.Persistence.Context;
-using MassTransit.Testing;
+using MassTransit;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Test.Integration.Setup;
 
 namespace Test.Integration.DeviceTest;
 
 public class DeviceDeletedConsumerTest(IntegrationTestFactory<Program, AccountStoreDbContext> factory) : IntegrationTestBase(factory)
 {
+    private DeviceDeletedConsumer NewConsumer()
+    {
+        var provider = Services.CreateScope().ServiceProvider;
+        return new DeviceDeletedConsumer(
+            provider.GetRequiredService<IRemovedDeviceRepository>(),
+            provider.GetRequiredService<IUnitOfWork>(),
+            NullLogger<DeviceDeletedConsumer>.Instance);
+    }
+
+    private static ConsumeContext<DeviceDeletedMessage> Context(Guid deviceId)
+    {
+        var context = A.Fake<ConsumeContext<DeviceDeletedMessage>>();
+        A.CallTo(() => context.Message).Returns(new DeviceDeletedMessage { CorrelationId = Guid.NewGuid(), DeviceId = deviceId });
+        A.CallTo(() => context.CancellationToken).Returns(CancellationToken.None);
+        return context;
+    }
+
     [Fact]
     public async Task Consume_Should_Record_The_Removed_Device_Once()
     {
         var deviceId = Guid.NewGuid();
-        var consumer = Harness.GetConsumerHarness<DeviceDeletedConsumer>();
 
-        var first = new DeviceDeletedMessage { CorrelationId = Guid.NewGuid(), DeviceId = deviceId };
-        var second = new DeviceDeletedMessage { CorrelationId = Guid.NewGuid(), DeviceId = deviceId };
-
-        await Harness.Bus.Publish(first);
-        (await consumer.Consumed.Any<DeviceDeletedMessage>(m => m.Context.Message.CorrelationId == first.CorrelationId)).Should().BeTrue();
-        await Harness.Bus.Publish(second);
-        (await consumer.Consumed.Any<DeviceDeletedMessage>(m => m.Context.Message.CorrelationId == second.CorrelationId)).Should().BeTrue();
+        await NewConsumer().Consume(Context(deviceId));
+        await NewConsumer().Consume(Context(deviceId));
 
         (await Db.RemovedDevice.AsNoTracking().CountAsync(d => d.Id == deviceId)).Should().Be(1);
     }
