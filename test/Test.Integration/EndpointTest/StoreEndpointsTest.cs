@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Application.Features.Store.Commands.Save;
+using Application.Features.Store.Queries.Get;
 using FluentAssertions;
 using Infrastructure.Persistence.Context;
 using Microsoft.EntityFrameworkCore;
@@ -41,5 +42,27 @@ public class StoreEndpointsTest(IntegrationTestFactory<Program, AccountStoreDbCo
         var response = await Post(0, 100);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task Get_Should_Return_The_Callers_Latest_Store()
+    {
+        await Post(0, 16 * 1024);
+        await Post(1, 32 * 1024);
+
+        var response = await Client.GetAsync("api/store");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var store = (await response.Content.ReadFromJsonAsync<GetStoreDto>())!;
+        store.Version.Should().Be(2);
+        store.Ciphertext.Should().HaveCount(32 * 1024);
+    }
+
+    [Fact]
+    public async Task Get_Given_No_Store_Should_Return_NotFound()
+    {
+        var response = await Client.GetAsync("api/store");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 }
