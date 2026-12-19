@@ -2,4 +2,4 @@ using Application.Abstractions;
 
 namespace Application.Features.Store.Queries.Get;
 
-public sealed record GetStoreQuery(Guid UserId) : IQuery<GetStoreDto>;
+public sealed record GetStoreQuery(Guid UserId, Guid DeviceId) : IQuery<GetStoreDto>;

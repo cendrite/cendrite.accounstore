@@ -2,6 +2,7 @@ using Application.Abstractions;
 using Application.Contracts;
 using Application.Features.Profile.Commands.Save;
 using Domain.Aggregates;
+using Domain.Common;
 using FakeItEasy;
 using FluentAssertions;
 
@@ -10,17 +11,20 @@ namespace Test.Unit.ProfileTest;
 public class SaveProfileCommandHandlerTest
 {
     private readonly IProfileRepository _fakeRepo = A.Fake<IProfileRepository>();
+    private readonly IRemovedDeviceRepository _fakeRemovedDeviceRepo = A.Fake<IRemovedDeviceRepository>();
     private readonly IUnitOfWork _fakeUow = A.Fake<IUnitOfWork>();
     private readonly SaveProfileCommandHandler _sut;
 
     public SaveProfileCommandHandlerTest()
     {
-        _sut = new SaveProfileCommandHandler(_fakeRepo, _fakeUow);
+        _sut = new SaveProfileCommandHandler(_fakeRepo, _fakeRemovedDeviceRepo, _fakeUow);
+        A.CallTo(() => _fakeRemovedDeviceRepo.GetByIdAsync(A<Guid>._, A<CancellationToken>._)).Returns((RemovedDevice?)null);
     }
 
     private static SaveProfileCommand Command(Guid userId, char version = 'a') => new()
     {
         UserId = userId,
+        DeviceId = Guid.NewGuid(),
         Version = new string(version, 64),
         Ciphertext = new byte[100]
     };
@@ -52,5 +56,17 @@ public class SaveProfileCommandHandlerTest
         profile.Avatar.Should().BeNull();
         A.CallTo(() => _fakeRepo.CreateAsync(A<Profile>._, A<CancellationToken>._)).MustNotHaveHappened();
         A.CallTo(() => _fakeUow.SaveChangesAsync(A<CancellationToken>._)).MustHaveHappenedOnceExactly();
+    }
+
+    [Fact]
+    public async Task Handle_Given_Removed_Device_Should_Return_Unauthorized()
+    {
+        var command = Command(Guid.NewGuid());
+        A.CallTo(() => _fakeRemovedDeviceRepo.GetByIdAsync(command.DeviceId, A<CancellationToken>._)).Returns(new RemovedDevice(command.DeviceId));
+
+        var result = await _sut.Handle(command, CancellationToken.None);
+
+        result.Error!.Type.Should().Be(ErrorType.Unauthorized);
+        A.CallTo(() => _fakeUow.SaveChangesAsync(A<CancellationToken>._)).MustNotHaveHappened();
     }
 }

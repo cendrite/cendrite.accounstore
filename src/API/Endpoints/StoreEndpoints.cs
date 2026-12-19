@@ -18,7 +18,7 @@ internal sealed class StoreEndpoints : IEndpoint
 
         group.MapGet("/", async (ISender sender, HttpContext ctx) =>
             {
-                var result = await sender.Send(new GetStoreQuery(ctx.User.GetUserId()));
+                var result = await sender.Send(new GetStoreQuery(ctx.User.GetUserId(), ctx.User.GetDeviceId()));
                 return result.Success ? Results.Ok(result.RequiredValue) : result.ToProblemDetails();
             })
             .Produces<GetStoreDto>()
@@ -26,7 +26,7 @@ internal sealed class StoreEndpoints : IEndpoint
 
         group.MapPost("/", async ([FromBody] SaveStoreRequest req, ISender sender, HttpContext ctx) =>
             {
-                var result = await sender.Send(req.MapToCommand(ctx.User.GetUserId()));
+                var result = await sender.Send(req.MapToCommand(ctx.User.GetUserId(), ctx.User.GetDeviceId()));
                 return result.Success ? Results.Ok(result.RequiredValue) : result.ToProblemDetails();
             })
             .Produces<SaveStoreDto>()

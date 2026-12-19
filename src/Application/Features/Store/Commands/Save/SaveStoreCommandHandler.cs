@@ -8,11 +8,15 @@ namespace Application.Features.Store.Commands.Save;
 
 public sealed class SaveStoreCommandHandler(
     IAccountStoreRepository accountStoreRepository,
+    IRemovedDeviceRepository removedDeviceRepository,
     IUnitOfWork unitOfWork)
     : ICommandHandler<SaveStoreCommand, SaveStoreDto>
 {
     public async ValueTask<Result<SaveStoreDto>> Handle(SaveStoreCommand command, CancellationToken cancellationToken)
     {
+        if (await removedDeviceRepository.GetByIdAsync(command.DeviceId, cancellationToken) is not null)
+            return Result.Fail<SaveStoreDto>(Error.Unauthorized());
+
         var store = await accountStoreRepository.GetByIdAsync(command.UserId, cancellationToken);
 
         if (store is null)

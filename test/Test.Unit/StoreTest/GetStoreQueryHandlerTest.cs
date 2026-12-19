@@ -10,11 +10,13 @@ namespace Test.Unit.StoreTest;
 public class GetStoreQueryHandlerTest
 {
     private readonly IAccountStoreRepository _fakeRepo = A.Fake<IAccountStoreRepository>();
+    private readonly IRemovedDeviceRepository _fakeRemovedDeviceRepo = A.Fake<IRemovedDeviceRepository>();
     private readonly GetStoreQueryHandler _sut;
 
     public GetStoreQueryHandlerTest()
     {
-        _sut = new GetStoreQueryHandler(_fakeRepo);
+        _sut = new GetStoreQueryHandler(_fakeRepo, _fakeRemovedDeviceRepo);
+        A.CallTo(() => _fakeRemovedDeviceRepo.GetByIdAsync(A<Guid>._, A<CancellationToken>._)).Returns((RemovedDevice?)null);
     }
 
     [Fact]
@@ -25,7 +27,7 @@ public class GetStoreQueryHandlerTest
         ciphertext[0] = 7;
         A.CallTo(() => _fakeRepo.GetByIdAsync(userId, A<CancellationToken>._)).Returns(new AccountStore(userId, ciphertext));
 
-        var result = await _sut.Handle(new GetStoreQuery(userId), CancellationToken.None);
+        var result = await _sut.Handle(new GetStoreQuery(userId, Guid.NewGuid()), CancellationToken.None);
 
         result.RequiredValue.Version.Should().Be(1);
         result.RequiredValue.Ciphertext.Should().Equal(ciphertext);
@@ -37,8 +39,20 @@ public class GetStoreQueryHandlerTest
         var userId = Guid.NewGuid();
         A.CallTo(() => _fakeRepo.GetByIdAsync(userId, A<CancellationToken>._)).Returns((AccountStore?)null);
 
-        var result = await _sut.Handle(new GetStoreQuery(userId), CancellationToken.None);
+        var result = await _sut.Handle(new GetStoreQuery(userId, Guid.NewGuid()), CancellationToken.None);
 
         result.Error!.Type.Should().Be(ErrorType.NotFound);
+    }
+
+    [Fact]
+    public async Task Handle_Given_Removed_Device_Should_Return_Unauthorized()
+    {
+        var deviceId = Guid.NewGuid();
+        A.CallTo(() => _fakeRemovedDeviceRepo.GetByIdAsync(deviceId, A<CancellationToken>._)).Returns(new RemovedDevice(deviceId));
+
+        var result = await _sut.Handle(new GetStoreQuery(Guid.NewGuid(), deviceId), CancellationToken.None);
+
+        result.Error!.Type.Should().Be(ErrorType.Unauthorized);
+        A.CallTo(() => _fakeRepo.GetByIdAsync(A<Guid>._, A<CancellationToken>._)).MustNotHaveHappened();
     }
 }

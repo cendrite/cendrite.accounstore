@@ -34,5 +34,6 @@ internal static class PersistenceExtensions
         services.AddScoped<IOutboxRepository, OutboxRepository>();
         services.AddScoped<IAccountStoreRepository, AccountStoreRepository>();
         services.AddScoped<IProfileRepository, ProfileRepository>();
+        services.AddScoped<IRemovedDeviceRepository, RemovedDeviceRepository>();
     }
 }

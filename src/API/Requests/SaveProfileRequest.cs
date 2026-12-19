@@ -8,9 +8,10 @@ internal sealed record SaveProfileRequest
     public required byte[] Ciphertext { get; init; }
     public byte[]? Avatar { get; init; }
 
-    public SaveProfileCommand MapToCommand(Guid userId) => new()
+    public SaveProfileCommand MapToCommand(Guid userId, Guid deviceId) => new()
     {
         UserId = userId,
+        DeviceId = deviceId,
         Version = Version,
         Ciphertext = Ciphertext,
         Avatar = Avatar

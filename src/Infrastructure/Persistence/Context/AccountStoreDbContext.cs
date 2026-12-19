@@ -8,6 +8,7 @@ public class AccountStoreDbContext(DbContextOptions options) : DbContext(options
 {
     public DbSet<AccountStore> AccountStore { get; init; }
     public DbSet<Profile> Profile { get; init; }
+    public DbSet<RemovedDevice> RemovedDevice { get; init; }
     public DbSet<OutboxMessage> OutboxMessage { get; init; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

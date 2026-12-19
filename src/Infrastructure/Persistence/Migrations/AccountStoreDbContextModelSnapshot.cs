@@ -16,7 +16,7 @@ partial class AccountStoreDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261218211314_add_account_store_and_profile";
+    public override string LastMigrationId => "20261219212810_add_removed_device";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -92,6 +92,25 @@ partial class AccountStoreDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("idx_profile_version");
 
                 b.ToTable("profile");
+            });
+
+        modelBuilder.Entity("Domain.Aggregates.RemovedDevice", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTime>("Created")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created");
+
+                b.Property<DateTime>("Updated")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated");
+
+                b.HasKey("Id");
+
+                b.ToTable("removed_device");
             });
 
         modelBuilder.Entity("Infrastructure.Persistence.Outbox.OutboxMessage", b =>

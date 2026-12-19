@@ -6,11 +6,15 @@ namespace Application.Features.Profile.Commands.Save;
 
 public sealed class SaveProfileCommandHandler(
     IProfileRepository profileRepository,
+    IRemovedDeviceRepository removedDeviceRepository,
     IUnitOfWork unitOfWork)
     : ICommandHandler<SaveProfileCommand>
 {
     public async ValueTask<Result> Handle(SaveProfileCommand command, CancellationToken cancellationToken)
     {
+        if (await removedDeviceRepository.GetByIdAsync(command.DeviceId, cancellationToken) is not null)
+            return Result.Fail(Error.Unauthorized());
+
         var profile = await profileRepository.GetByIdAsync(command.UserId, cancellationToken);
 
         if (profile is null)

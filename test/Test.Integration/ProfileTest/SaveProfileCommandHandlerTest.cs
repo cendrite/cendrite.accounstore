@@ -14,12 +14,13 @@ public class SaveProfileCommandHandlerTest(IntegrationTestFactory<Program, Accou
     private SaveProfileCommandHandler NewHandler()
     {
         var provider = Services.CreateScope().ServiceProvider;
-        return new SaveProfileCommandHandler(provider.GetRequiredService<IProfileRepository>(), provider.GetRequiredService<IUnitOfWork>());
+        return new SaveProfileCommandHandler(provider.GetRequiredService<IProfileRepository>(), provider.GetRequiredService<IRemovedDeviceRepository>(), provider.GetRequiredService<IUnitOfWork>());
     }
 
     private static SaveProfileCommand Command(Guid userId, char version, int? avatar = null) => new()
     {
         UserId = userId,
+        DeviceId = Guid.NewGuid(),
         Version = new string(version, 64),
         Ciphertext = new byte[100],
         Avatar = avatar is null ? null : new byte[avatar.Value]

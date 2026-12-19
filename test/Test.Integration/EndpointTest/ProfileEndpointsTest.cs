@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Application.Features.Profile.Queries.Get;
+using Domain.Aggregates;
 using FluentAssertions;
 using Infrastructure.Persistence.Context;
 using Microsoft.EntityFrameworkCore;
@@ -57,5 +58,17 @@ public class ProfileEndpointsTest(IntegrationTestFactory<Program, AccountStoreDb
         var response = await Client.GetAsync($"api/profile/{new string('c', 64)}");
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Post_Given_Removed_Device_Should_Return_Unauthorized()
+    {
+        Db.RemovedDevice.Add(new RemovedDevice(TestAuthHandler.DeviceId));
+        await Db.SaveChangesAsync();
+
+        var response = await Post(new string('d', 64));
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await Db.Profile.AsNoTracking().AnyAsync()).Should().BeFalse();
     }
 }
