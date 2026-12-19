@@ -1,9 +1,7 @@
 using Application.Abstractions;
 using Application.Contracts;
-using Application.Exceptions;
 using Application.Features.Profile.Commands.Save;
 using Domain.Aggregates;
-using Domain.Common;
 using FakeItEasy;
 using FluentAssertions;
 
@@ -54,17 +52,5 @@ public class SaveProfileCommandHandlerTest
         profile.Avatar.Should().BeNull();
         A.CallTo(() => _fakeRepo.CreateAsync(A<Profile>._, A<CancellationToken>._)).MustNotHaveHappened();
         A.CallTo(() => _fakeUow.SaveChangesAsync(A<CancellationToken>._)).MustHaveHappenedOnceExactly();
-    }
-
-    [Fact]
-    public async Task Handle_Given_Conflicting_Write_Should_Conflict()
-    {
-        var userId = Guid.NewGuid();
-        A.CallTo(() => _fakeRepo.GetByIdAsync(userId, A<CancellationToken>._)).Returns((Profile?)null);
-        A.CallTo(() => _fakeUow.SaveChangesAsync(A<CancellationToken>._)).Throws(new ConcurrencyConflictException("conflict", new Exception()));
-
-        var result = await _sut.Handle(Command(userId), CancellationToken.None);
-
-        result.Error!.Type.Should().Be(ErrorType.Conflict);
     }
 }

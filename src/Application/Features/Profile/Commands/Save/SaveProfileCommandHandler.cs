@@ -1,6 +1,5 @@
 using Application.Abstractions;
 using Application.Contracts;
-using Application.Exceptions;
 using Domain.Common;
 
 namespace Application.Features.Profile.Commands.Save;
@@ -27,14 +26,7 @@ public sealed class SaveProfileCommandHandler(
                 return replaced;
         }
 
-        try
-        {
-            await unitOfWork.SaveChangesAsync(cancellationToken);
-        }
-        catch (ConcurrencyConflictException e)
-        {
-            return Result.Fail(Error.Conflict(e.Message));
-        }
+        await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return Result.Ok();
     }

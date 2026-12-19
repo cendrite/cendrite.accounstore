@@ -1,7 +1,6 @@
 using Application.Abstractions;
 using Application.Contracts;
 using Application.Features.Profile.Commands.Save;
-using Domain.Common;
 using FluentAssertions;
 using Infrastructure.Persistence.Context;
 using Microsoft.EntityFrameworkCore;
@@ -62,15 +61,5 @@ public class SaveProfileCommandHandlerTest(IntegrationTestFactory<Program, Accou
         var result = await NewHandler().Handle(Command(userId, 'a'), CancellationToken.None);
 
         result.Success.Should().BeTrue();
-    }
-
-    [Fact]
-    public async Task Handle_Given_Version_Of_Another_User_Should_Conflict()
-    {
-        await NewHandler().Handle(Command(Guid.NewGuid(), 'a'), CancellationToken.None);
-
-        var result = await NewHandler().Handle(Command(Guid.NewGuid(), 'a'), CancellationToken.None);
-
-        result.Error!.Type.Should().Be(ErrorType.Conflict);
     }
 }
