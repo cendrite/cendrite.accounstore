@@ -3,7 +3,4 @@ using Domain.Aggregates;
 
 namespace Application.Contracts;
 
-public interface IRemovedDeviceRepository : IRepository<RemovedDevice>
-{
-    Task<IReadOnlyList<RemovedDevice>> GetPurgeableAsync(DateTime now, CancellationToken ct = default);
-}
+public interface IRemovedDeviceRepository : IRepository<RemovedDevice>;

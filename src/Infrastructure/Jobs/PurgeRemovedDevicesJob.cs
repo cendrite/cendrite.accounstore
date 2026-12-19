@@ -1,6 +1,5 @@
-using Application.Abstractions;
-using Application.Contracts;
-using Domain.Aggregates;
+using Infrastructure.Persistence.Context;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Quartz;
 
@@ -8,31 +7,42 @@ namespace Infrastructure.Jobs;
 
 [DisallowConcurrentExecution]
 public sealed class PurgeRemovedDevicesJob(
-    IRemovedDeviceRepository removedDeviceRepository,
-    IUnitOfWork unitOfWork,
+    AccountStoreDbContext context,
     TimeProvider timeProvider,
     ILogger<PurgeRemovedDevicesJob> logger)
     : IJob
 {
+    private static readonly TimeSpan RetentionPeriod = TimeSpan.FromMinutes(30);
+    private const int BatchSize = 1000;
+
     public async Task Execute(IJobExecutionContext jobContext)
     {
         var ct = jobContext.CancellationToken;
 
         try
         {
-            var now = timeProvider.GetUtcNow().UtcDateTime;
-            var purgeable = await removedDeviceRepository.GetPurgeableAsync(now, ct);
+            var cutoff = timeProvider.GetUtcNow().UtcDateTime - RetentionPeriod;
+            var purged = 0;
+            int deleted;
 
-            foreach (var removedDevice in purgeable)
-                await removedDeviceRepository.DeleteAsync(removedDevice, ct);
+            do
+            {
+                deleted = await PurgeStale(cutoff, ct);
+                purged += deleted;
+            } while (deleted == BatchSize);
 
-            await unitOfWork.SaveChangesAsync(ct);
-
-            logger.LogInformation("Purged {Count} removed devices older than {RetentionPeriod}.", purgeable.Count, RemovedDevice.RetentionPeriod);
+            logger.LogInformation("Purged {Count} removed devices older than {Cutoff:o}.", purged, cutoff);
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "Error purging removed devices");
         }
     }
+
+    private Task<int> PurgeStale(DateTime cutoff, CancellationToken ct) =>
+        context.RemovedDevice
+            .Where(d => d.Created <= cutoff)
+            .OrderBy(d => d.Created)
+            .Take(BatchSize)
+            .ExecuteDeleteAsync(ct);
 }
