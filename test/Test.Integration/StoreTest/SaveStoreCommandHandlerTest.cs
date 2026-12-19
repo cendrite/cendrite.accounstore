@@ -15,12 +15,13 @@ public class SaveStoreCommandHandlerTest(IntegrationTestFactory<Program, Account
     private SaveStoreCommandHandler NewHandler()
     {
         var provider = Services.CreateScope().ServiceProvider;
-        return new SaveStoreCommandHandler(provider.GetRequiredService<IAccountStoreRepository>(), provider.GetRequiredService<IUnitOfWork>());
+        return new SaveStoreCommandHandler(provider.GetRequiredService<IAccountStoreRepository>(), provider.GetRequiredService<IRemovedDeviceRepository>(), provider.GetRequiredService<IUnitOfWork>());
     }
 
     private static SaveStoreCommand Command(Guid userId, int expectedVersion, int size = 16 * 1024) => new()
     {
         UserId = userId,
+        DeviceId = Guid.NewGuid(),
         ExpectedVersion = expectedVersion,
         Ciphertext = new byte[size]
     };

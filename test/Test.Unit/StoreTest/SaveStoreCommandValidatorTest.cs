@@ -10,6 +10,7 @@ public class SaveStoreCommandValidatorTest
     private static SaveStoreCommand Command(Guid? userId = null, int expectedVersion = 0, int size = 16 * 1024) => new()
     {
         UserId = userId ?? Guid.NewGuid(),
+        DeviceId = Guid.NewGuid(),
         ExpectedVersion = expectedVersion,
         Ciphertext = new byte[size]
     };

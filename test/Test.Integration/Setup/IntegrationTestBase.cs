@@ -30,6 +30,7 @@ public class IntegrationTestBase : IAsyncLifetime
     {
         await Db.AccountStore.ExecuteDeleteAsync();
         await Db.Profile.ExecuteDeleteAsync();
+        await Db.RemovedDevice.ExecuteDeleteAsync();
         await Db.OutboxMessage.ExecuteDeleteAsync();
         await Harness.Stop();
     }

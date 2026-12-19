@@ -15,7 +15,7 @@ internal sealed class ProfileEndpoints : IEndpoint
 
         group.MapPost("/", async ([FromBody] SaveProfileRequest req, ISender sender, HttpContext ctx) =>
             {
-                var result = await sender.Send(req.MapToCommand(ctx.User.GetUserId()));
+                var result = await sender.Send(req.MapToCommand(ctx.User.GetUserId(), ctx.User.GetDeviceId()));
                 return result.Success ? Results.Ok() : result.ToProblemDetails();
             })
             .RequireAuthorization()

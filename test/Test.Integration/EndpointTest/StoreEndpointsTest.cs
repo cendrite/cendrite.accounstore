@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using Application.Features.Store.Commands.Save;
 using Application.Features.Store.Queries.Get;
+using Domain.Aggregates;
 using FluentAssertions;
 using Infrastructure.Persistence.Context;
 using Microsoft.EntityFrameworkCore;
@@ -64,5 +65,29 @@ public class StoreEndpointsTest(IntegrationTestFactory<Program, AccountStoreDbCo
         var response = await Client.GetAsync("api/store");
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Get_Given_Removed_Device_Should_Return_Unauthorized()
+    {
+        await Post(0, 16 * 1024);
+        Db.RemovedDevice.Add(new RemovedDevice(TestAuthHandler.DeviceId));
+        await Db.SaveChangesAsync();
+
+        var response = await Client.GetAsync("api/store");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Post_Given_Removed_Device_Should_Return_Unauthorized()
+    {
+        Db.RemovedDevice.Add(new RemovedDevice(TestAuthHandler.DeviceId));
+        await Db.SaveChangesAsync();
+
+        var response = await Post(0, 16 * 1024);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await Db.AccountStore.AsNoTracking().AnyAsync()).Should().BeFalse();
     }
 }

@@ -10,6 +10,7 @@ public class SaveProfileCommandValidatorTest
     private static SaveProfileCommand Command(string? version = null, int ciphertext = 100, int? avatar = null) => new()
     {
         UserId = Guid.NewGuid(),
+        DeviceId = Guid.NewGuid(),
         Version = version ?? new string('a', 64),
         Ciphertext = new byte[ciphertext],
         Avatar = avatar is null ? null : new byte[avatar.Value]
