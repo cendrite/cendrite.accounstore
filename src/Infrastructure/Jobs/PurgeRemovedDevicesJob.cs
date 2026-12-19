@@ -23,13 +23,13 @@ public sealed class PurgeRemovedDevicesJob(
         {
             var cutoff = timeProvider.GetUtcNow().UtcDateTime - RetentionPeriod;
             var purged = 0;
-            int deleted;
+            var deleted = BatchSize;
 
-            do
+            while (deleted == BatchSize)
             {
                 deleted = await PurgeStale(cutoff, ct);
                 purged += deleted;
-            } while (deleted == BatchSize);
+            }
 
             logger.LogInformation("Purged {Count} removed devices older than {Cutoff:o}.", purged, cutoff);
         }
