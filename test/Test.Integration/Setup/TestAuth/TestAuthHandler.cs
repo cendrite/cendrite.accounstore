@@ -9,10 +9,15 @@ namespace Test.Integration.Setup.TestAuth;
 public class TestAuthHandler(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory loggerFactory, UrlEncoder encoder)
     : AuthenticationHandler<AuthenticationSchemeOptions>(options, loggerFactory, encoder)
 {
+    public static readonly Guid UserId = Guid.NewGuid();
+    public static readonly Guid DeviceId = Guid.NewGuid();
+
     protected override Task<AuthenticateResult> HandleAuthenticateAsync()
     {
         var claims = new[]
         {
+            new Claim(ClaimTypes.NameIdentifier, UserId.ToString()),
+            new Claim("device_id", DeviceId.ToString()),
             new Claim(ClaimTypes.Name, "test_user"),
             new Claim(ClaimTypes.Role, "admin")
         };
