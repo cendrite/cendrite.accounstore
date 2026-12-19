@@ -20,6 +20,12 @@ internal static class JobExtensions
                 .AddTrigger(trigger => trigger.ForJob(outboxJobKey)
                     .WithSimpleSchedule(schedule => schedule.WithIntervalInSeconds(10).RepeatForever()));
 
+            var purgeRemovedDevicesJobKey = new JobKey($"{nameof(PurgeRemovedDevicesJob)}-{assembly.GetName()}");
+
+            configure.AddJob<PurgeRemovedDevicesJob>(purgeRemovedDevicesJobKey)
+                .AddTrigger(trigger => trigger.ForJob(purgeRemovedDevicesJobKey)
+                    .WithCronSchedule("0 0 1 * * ?"));
+
             configure.UsePersistentStore(store =>
             {
                 store.UsePostgres(options =>

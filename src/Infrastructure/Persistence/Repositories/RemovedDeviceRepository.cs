@@ -28,6 +28,14 @@ internal sealed class RemovedDeviceRepository(AccountStoreDbContext context) : I
         return await query.FirstOrDefaultAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<RemovedDevice>> GetPurgeableAsync(DateTime now, CancellationToken cancellationToken = default)
+    {
+        var cutoff = now - RemovedDevice.RetentionPeriod;
+        return await context.RemovedDevice
+            .Where(d => d.Created <= cutoff)
+            .ToListAsync(cancellationToken);
+    }
+
     public Task DeleteAsync(RemovedDevice entity, CancellationToken cancellationToken = default)
     {
         context.RemovedDevice.Remove(entity);
