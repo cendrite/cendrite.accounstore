@@ -24,11 +24,11 @@ public sealed class SaveStoreCommandHandler(
             if (command.ExpectedVersion != 0)
                 return Result.Fail<SaveStoreDto>(Error.Conflict($"Expected version {command.ExpectedVersion}, but there is no store yet."));
 
-            store = await accountStoreRepository.CreateAsync(new AccountStore(command.UserId, command.Ciphertext), cancellationToken);
+            store = await accountStoreRepository.CreateAsync(new AccountStore(command.UserId, command.Ciphertext, command.RecoveryBox), cancellationToken);
         }
         else
         {
-            var replaced = store.Replace(command.ExpectedVersion, command.Ciphertext);
+            var replaced = store.Replace(command.ExpectedVersion, command.Ciphertext, command.RecoveryBox);
             if (!replaced.Success)
                 return Result.Fail<SaveStoreDto>(replaced.Error);
         }

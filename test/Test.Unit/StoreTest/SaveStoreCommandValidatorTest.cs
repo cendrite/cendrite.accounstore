@@ -12,7 +12,8 @@ public class SaveStoreCommandValidatorTest
         UserId = userId ?? Guid.NewGuid(),
         DeviceId = Guid.NewGuid(),
         ExpectedVersion = expectedVersion,
-        Ciphertext = new byte[size]
+        Ciphertext = new byte[size],
+        RecoveryBox = new byte[32]
     };
 
     [Fact]

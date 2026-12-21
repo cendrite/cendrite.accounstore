@@ -14,7 +14,7 @@ namespace Test.Integration.EndpointTest;
 public class StoreEndpointsTest(IntegrationTestFactory<Program, AccountStoreDbContext> factory) : IntegrationTestBase(factory)
 {
     private Task<HttpResponseMessage> Post(int expectedVersion, int size) =>
-        Client.PostAsJsonAsync("api/store", new { ExpectedVersion = expectedVersion, Ciphertext = new byte[size] });
+        Client.PostAsJsonAsync("api/store", new { ExpectedVersion = expectedVersion, Ciphertext = new byte[size], RecoveryBox = new byte[32] });
 
     [Fact]
     public async Task Post_First_Write_Should_Store_It_For_The_Caller()

@@ -28,7 +28,8 @@ public class SaveStoreCommandHandlerTest
         UserId = userId,
         DeviceId = Guid.NewGuid(),
         ExpectedVersion = expectedVersion,
-        Ciphertext = new byte[size]
+        Ciphertext = new byte[size],
+        RecoveryBox = new byte[32]
     };
 
     [Fact]
@@ -60,7 +61,7 @@ public class SaveStoreCommandHandlerTest
     public async Task Handle_Given_Current_Version_Should_Replace_And_Return_New_Version()
     {
         var userId = Guid.NewGuid();
-        A.CallTo(() => _fakeRepo.GetByIdAsync(userId, A<CancellationToken>._)).Returns(new AccountStore(userId, new byte[16 * 1024]));
+        A.CallTo(() => _fakeRepo.GetByIdAsync(userId, A<CancellationToken>._)).Returns(new AccountStore(userId, new byte[16 * 1024], new byte[32]));
 
         var result = await _sut.Handle(Command(userId, 1, 32 * 1024), CancellationToken.None);
 
@@ -73,7 +74,7 @@ public class SaveStoreCommandHandlerTest
     public async Task Handle_Given_Stale_Version_Should_Conflict()
     {
         var userId = Guid.NewGuid();
-        A.CallTo(() => _fakeRepo.GetByIdAsync(userId, A<CancellationToken>._)).Returns(new AccountStore(userId, new byte[16 * 1024]));
+        A.CallTo(() => _fakeRepo.GetByIdAsync(userId, A<CancellationToken>._)).Returns(new AccountStore(userId, new byte[16 * 1024], new byte[32]));
 
         var result = await _sut.Handle(Command(userId, 0), CancellationToken.None);
 
@@ -85,7 +86,7 @@ public class SaveStoreCommandHandlerTest
     public async Task Handle_Given_Concurrent_Write_Should_Conflict()
     {
         var userId = Guid.NewGuid();
-        A.CallTo(() => _fakeRepo.GetByIdAsync(userId, A<CancellationToken>._)).Returns(new AccountStore(userId, new byte[16 * 1024]));
+        A.CallTo(() => _fakeRepo.GetByIdAsync(userId, A<CancellationToken>._)).Returns(new AccountStore(userId, new byte[16 * 1024], new byte[32]));
         A.CallTo(() => _fakeUow.SaveChangesAsync(A<CancellationToken>._)).Throws(new ConcurrencyConflictException("conflict", new Exception()));
 
         var result = await _sut.Handle(Command(userId, 1), CancellationToken.None);

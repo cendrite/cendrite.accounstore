@@ -25,7 +25,7 @@ public class GetStoreQueryHandlerTest
         var userId = Guid.NewGuid();
         var ciphertext = new byte[16 * 1024];
         ciphertext[0] = 7;
-        A.CallTo(() => _fakeRepo.GetByIdAsync(userId, A<CancellationToken>._)).Returns(new AccountStore(userId, ciphertext));
+        A.CallTo(() => _fakeRepo.GetByIdAsync(userId, A<CancellationToken>._)).Returns(new AccountStore(userId, ciphertext, new byte[32]));
 
         var result = await _sut.Handle(new GetStoreQuery(userId, Guid.NewGuid()), CancellationToken.None);
 

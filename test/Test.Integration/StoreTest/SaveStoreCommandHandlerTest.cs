@@ -23,7 +23,8 @@ public class SaveStoreCommandHandlerTest(IntegrationTestFactory<Program, Account
         UserId = userId,
         DeviceId = Guid.NewGuid(),
         ExpectedVersion = expectedVersion,
-        Ciphertext = new byte[size]
+        Ciphertext = new byte[size],
+        RecoveryBox = new byte[32]
     };
 
     [Fact]

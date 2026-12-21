@@ -24,7 +24,7 @@ public class AccountStoreRepositoryTest(IntegrationTestFactory<Program, AccountS
         var ciphertext = Enumerable.Range(0, 16 * 1024).Select(i => (byte)i).ToArray();
         var writer = NewScope();
 
-        await writer.Repository.CreateAsync(new AccountStore(userId, ciphertext));
+        await writer.Repository.CreateAsync(new AccountStore(userId, ciphertext, new byte[32]));
         await writer.UnitOfWork.SaveChangesAsync();
 
         var stored = await NewScope().Repository.GetByIdAsync(userId);
@@ -38,12 +38,12 @@ public class AccountStoreRepositoryTest(IntegrationTestFactory<Program, AccountS
     {
         var userId = Guid.NewGuid();
         var writer = NewScope();
-        await writer.Repository.CreateAsync(new AccountStore(userId, new byte[16 * 1024]));
+        await writer.Repository.CreateAsync(new AccountStore(userId, new byte[16 * 1024], new byte[32]));
         await writer.UnitOfWork.SaveChangesAsync();
 
         var updater = NewScope();
         var store = await updater.Repository.GetByIdAsync(userId);
-        store!.Replace(1, new byte[32 * 1024]);
+        store!.Replace(1, new byte[32 * 1024], new byte[32]);
         await updater.UnitOfWork.SaveChangesAsync();
 
         var stored = await NewScope().Repository.GetByIdAsync(userId);
@@ -56,15 +56,15 @@ public class AccountStoreRepositoryTest(IntegrationTestFactory<Program, AccountS
     {
         var userId = Guid.NewGuid();
         var writer = NewScope();
-        await writer.Repository.CreateAsync(new AccountStore(userId, new byte[16 * 1024]));
+        await writer.Repository.CreateAsync(new AccountStore(userId, new byte[16 * 1024], new byte[32]));
         await writer.UnitOfWork.SaveChangesAsync();
 
         var first = NewScope();
         var second = NewScope();
         var firstStore = await first.Repository.GetByIdAsync(userId);
         var secondStore = await second.Repository.GetByIdAsync(userId);
-        firstStore!.Replace(1, new byte[32 * 1024]);
-        secondStore!.Replace(1, new byte[64 * 1024]);
+        firstStore!.Replace(1, new byte[32 * 1024], new byte[32]);
+        secondStore!.Replace(1, new byte[64 * 1024], new byte[32]);
 
         await first.UnitOfWork.SaveChangesAsync();
         var act = () => second.UnitOfWork.SaveChangesAsync();
@@ -81,8 +81,8 @@ public class AccountStoreRepositoryTest(IntegrationTestFactory<Program, AccountS
         var userId = Guid.NewGuid();
         var first = NewScope();
         var second = NewScope();
-        await first.Repository.CreateAsync(new AccountStore(userId, new byte[16 * 1024]));
-        await second.Repository.CreateAsync(new AccountStore(userId, new byte[32 * 1024]));
+        await first.Repository.CreateAsync(new AccountStore(userId, new byte[16 * 1024], new byte[32]));
+        await second.Repository.CreateAsync(new AccountStore(userId, new byte[32 * 1024], new byte[32]));
 
         await first.UnitOfWork.SaveChangesAsync();
         var act = () => second.UnitOfWork.SaveChangesAsync();

@@ -16,7 +16,7 @@ partial class AccountStoreDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261219212810_add_removed_device";
+    public override string LastMigrationId => "20261221222358_add_recovery_box";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -41,6 +41,12 @@ partial class AccountStoreDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime>("Created")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("created");
+
+                b.Property<byte[]>("RecoveryBox")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("bytea")
+                    .HasColumnName("recovery_box");
 
                 b.Property<DateTime>("Updated")
                     .HasColumnType("timestamp with time zone")
