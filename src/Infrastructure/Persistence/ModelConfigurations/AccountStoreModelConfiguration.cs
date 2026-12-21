@@ -25,6 +25,11 @@ public sealed class AccountStoreModelConfiguration : BaseModelConfiguration<Acco
             .HasColumnName("ciphertext")
             .IsRequired();
 
+        builder.Property(s => s.RecoveryBox)
+            .HasColumnName("recovery_box")
+            .HasMaxLength(AccountStore.MaxRecoveryBoxLength)
+            .IsRequired();
+
         base.Configure(builder);
     }
 }

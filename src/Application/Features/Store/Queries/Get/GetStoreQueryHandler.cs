@@ -19,6 +19,6 @@ public sealed class GetStoreQueryHandler(
         if (store is null)
             return Result.Fail<GetStoreDto>(Error.NotFound<AccountStore>(query.UserId.ToString()));
 
-        return Result.Ok(new GetStoreDto(store.Version, store.Ciphertext));
+        return Result.Ok(new GetStoreDto(store.Version, store.Ciphertext, store.RecoveryBox));
     }
 }

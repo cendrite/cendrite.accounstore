@@ -17,5 +17,10 @@ public sealed class SaveStoreCommandValidator : AbstractValidator<SaveStoreComma
             .NotNull()
             .Must(c => AccountStore.AllowedSizes.Contains(c.Length))
             .WithMessage("The ciphertext must be padded to one of the allowed sizes.");
+
+        RuleFor(c => c.RecoveryBox)
+            .NotNull()
+            .Must(b => b.Length is > 0 and <= AccountStore.MaxRecoveryBoxLength)
+            .WithMessage($"The recovery box must be between 1 and {AccountStore.MaxRecoveryBoxLength} bytes.");
     }
 }
