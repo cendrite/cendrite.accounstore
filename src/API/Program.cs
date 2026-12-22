@@ -3,6 +3,8 @@ using API.Common;
 using API.Extensions;
 using Application.Extensions;
 using Infrastructure.Extensions;
+using Infrastructure.Persistence.Context;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -22,6 +24,9 @@ builder.Services.AddAuthentication(configuration);
 
 builder.Services.AddEndpoints();
 
+builder.Services.AddHealthChecks()
+    .AddDbContextCheck<AccountStoreDbContext>(tags: ["ready"]);
+
 builder.Services.AddExceptionHandler<UnauthorizedExceptionHandler>();
 builder.Services.AddProblemDetails();
 
@@ -36,6 +41,9 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.RegisterMinimalEndpoints();
+
+app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
+app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") }).AllowAnonymous();
 
 app.UseCors("Development");
 
