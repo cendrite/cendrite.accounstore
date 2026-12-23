@@ -8,13 +8,14 @@ using Microsoft.Extensions.Logging;
 
 namespace Application.Features.Store.Consumers;
 
-public sealed class CreateAccountStoreConsumer(
+public sealed class CreateProfileAccountConsumer(
     IAccountStoreRepository accountStoreRepository,
+    IProfileRepository profileRepository,
     IUnitOfWork unitOfWork,
-    ILogger<CreateAccountStoreConsumer> logger)
-    : IConsumer<CreateAccountStoreMessage>
+    ILogger<CreateProfileAccountConsumer> logger)
+    : IConsumer<CreateProfileAccountMessage>
 {
-    public async Task Consume(ConsumeContext<CreateAccountStoreMessage> context)
+    public async Task Consume(ConsumeContext<CreateProfileAccountMessage> context)
     {
         var ct = context.CancellationToken;
         var message = context.Message;
@@ -24,10 +25,11 @@ public sealed class CreateAccountStoreConsumer(
             if (await accountStoreRepository.GetByIdAsync(message.UserId, ct) is null)
             {
                 await accountStoreRepository.CreateAsync(new AccountStore(message.UserId, message.Ciphertext, message.RecoveryBox), ct);
+                await profileRepository.CreateAsync(new Domain.Aggregates.Profile(message.UserId, message.ProfileVersion, message.ProfileCiphertext, null), ct);
                 await unitOfWork.SaveChangesAsync(ct);
             }
 
-            await context.RespondAsync(new CreateAccountStoreResponse
+            await context.RespondAsync(new CreateProfileAccountResponse
             {
                 CorrelationId = message.CorrelationId,
                 CausationId = message.Id,
@@ -36,13 +38,13 @@ public sealed class CreateAccountStoreConsumer(
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "An exception occured while creating the account store for user {UserId}", message.UserId);
-            await context.RespondAsync(new CreateAccountStoreResponse
+            logger.LogError(ex, "An exception occured while creating the profile and account store for user {UserId}", message.UserId);
+            await context.RespondAsync(new CreateProfileAccountResponse
             {
                 CorrelationId = message.CorrelationId,
                 CausationId = message.Id,
                 IsSuccess = false,
-                Error = "Could not create the account store",
+                Error = "Could not create the profile and account store",
             });
             throw;
         }
