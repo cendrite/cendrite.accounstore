@@ -47,15 +47,17 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check 
 
 app.UseCors("Development");
 
-app.MapOpenApi();
-
-app.MapScalarApiReference(options =>
+if (app.Environment.IsDevelopment())
 {
-    options.WithTitle("AccountStore.API V1")
-        .WithTheme(ScalarTheme.Purple)
-        .HideDarkModeToggle()
-        .WithDefaultHttpClient(ScalarTarget.JavaScript, ScalarClient.Axios);
-});
+    app.MapOpenApi();
+    app.MapScalarApiReference(options =>
+    {
+        options.WithTitle("AccountStore.API V1")
+            .WithTheme(ScalarTheme.Purple)
+            .HideDarkModeToggle()
+            .WithDefaultHttpClient(ScalarTarget.JavaScript, ScalarClient.Axios);
+    });
+}
 
 if (builder.Environment.IsProduction())
 {
