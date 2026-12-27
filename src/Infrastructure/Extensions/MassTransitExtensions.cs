@@ -21,6 +21,7 @@ internal static class MassTransitExtensions
         {
             massTransitConfig?.Invoke(x);
 
+            x.SetEndpointNameFormatter(new DefaultEndpointNameFormatter("AccountStore-", false));
             x.AddConsumers(consumerAssembly);
 
             x.UsingRabbitMq((context, cfg) =>
