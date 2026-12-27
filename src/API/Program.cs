@@ -7,6 +7,8 @@ using Infrastructure.Persistence.Context;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Scalar.AspNetCore;
 
+AppContext.SetSwitch("Switch.Microsoft.IdentityModel.UpdateConfigAsBlocking", true);
+
 var builder = WebApplication.CreateBuilder(args);
 
 var configuration = builder.SetupConfiguration();
