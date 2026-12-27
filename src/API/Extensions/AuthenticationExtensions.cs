@@ -14,6 +14,8 @@ internal static class AuthenticationExtensions
         var audience = configuration["Jwt:Audience"]
             ?? throw new InvalidOperationException("Missing Jwt:Audience");
 
+        AppContext.SetSwitch("Switch.Microsoft.IdentityModel.UpdateConfigAsBlocking", true);
+
         services.AddAuthentication().AddJwtBearer(options =>
         {
             options.RequireHttpsMetadata = false;
