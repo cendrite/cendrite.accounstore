@@ -14,8 +14,6 @@ var configuration = builder.SetupConfiguration();
 builder.AddLogging();
 builder.Services.AddObservability();
 
-builder.Services.AddCorsPolicy();
-
 builder.Services.AddApplication(Assembly.Load("Application"));
 
 builder.Services.AddInfrastructure(configuration, Assembly.Load("Infrastructure"));
@@ -44,8 +42,6 @@ app.RegisterMinimalEndpoints();
 
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
 app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") }).AllowAnonymous();
-
-app.UseCors("Development");
 
 if (app.Environment.IsDevelopment())
 {
