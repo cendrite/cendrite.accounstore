@@ -47,7 +47,48 @@ public class ProfileEndpointsTest(IntegrationTestFactory<Program, AccountStoreDb
         var response = await Client.GetAsync($"api/profile/{new string('b', 64)}");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var profile = (await response.Content.ReadFromJsonAsync<GetProfileDto>())!;
+        var profile = (await response.Content.ReadFromJsonAsync<ProfileContentDto>())!;
+        profile.Ciphertext.Should().HaveCount(200);
+        profile.Avatar.Should().HaveCount(1024);
+    }
+
+    [Fact]
+    public async Task Get_Should_Return_The_Content_Tag_As_ETag()
+    {
+        await Post(new string('b', 64), avatar: 1024);
+        var stored = await Db.Profile.AsNoTracking().SingleAsync(p => p.Id == TestAuthHandler.UserId);
+
+        var response = await Client.GetAsync($"api/profile/{new string('b', 64)}");
+
+        response.Headers.ETag!.Tag.Should().Be($"\"{stored.ContentTag}\"");
+    }
+
+    [Fact]
+    public async Task Get_Given_Current_ETag_Should_Return_NotModified()
+    {
+        await Post(new string('b', 64), avatar: 1024);
+        var etag = (await Client.GetAsync($"api/profile/{new string('b', 64)}")).Headers.ETag!.Tag;
+        var request = new HttpRequestMessage(HttpMethod.Get, $"api/profile/{new string('b', 64)}");
+        request.Headers.IfNoneMatch.ParseAdd(etag);
+
+        var response = await Client.SendAsync(request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotModified);
+        response.Headers.ETag!.Tag.Should().Be(etag);
+        (await response.Content.ReadAsByteArrayAsync()).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Get_Given_Stale_ETag_Should_Return_The_Profile()
+    {
+        await Post(new string('b', 64), ciphertext: 200, avatar: 1024);
+        var request = new HttpRequestMessage(HttpMethod.Get, $"api/profile/{new string('b', 64)}");
+        request.Headers.IfNoneMatch.ParseAdd($"\"{new string('0', 64)}\"");
+
+        var response = await Client.SendAsync(request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var profile = (await response.Content.ReadFromJsonAsync<ProfileContentDto>())!;
         profile.Ciphertext.Should().HaveCount(200);
         profile.Avatar.Should().HaveCount(1024);
     }

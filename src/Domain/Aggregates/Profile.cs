@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Domain.Abstractions;
 using Domain.Common;
 
@@ -8,8 +9,10 @@ public sealed class Profile : AggregateRoot
     public string Version { get; private set; } = null!;
     public byte[] Ciphertext { get; private set; } = [];
     public byte[]? Avatar { get; private set; }
+    public string ContentTag { get; private set; } = null!;
 
     public const int VersionLength = 64;
+    public const int ContentTagLength = 64;
     public const int MaxCiphertextLength = 1024;
     public const int MaxAvatarLength = 512 * 1024;
 
@@ -36,6 +39,7 @@ public sealed class Profile : AggregateRoot
         Version = version;
         Ciphertext = ciphertext;
         Avatar = avatar;
+        ContentTag = Convert.ToHexStringLower(SHA256.HashData([.. ciphertext, .. avatar ?? []]));
 
         return Result.Ok();
     }

@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Domain.Aggregates;
 using Domain.Common;
 using FluentAssertions;
@@ -56,6 +57,27 @@ public class ProfileTest
 
         result.Success.Should().BeTrue();
         _sut.Avatar.Should().BeNull();
+    }
+
+    [Fact]
+    public void Replace_Should_Tag_The_Ciphertext_Followed_By_The_Avatar()
+    {
+        var ciphertext = new byte[] { 1, 2, 3 };
+        var avatar = new byte[] { 4, 5 };
+
+        _sut.Replace(Version, ciphertext, avatar);
+
+        _sut.ContentTag.Should().Be(Convert.ToHexStringLower(SHA256.HashData(new byte[] { 1, 2, 3, 4, 5 })));
+    }
+
+    [Fact]
+    public void Replace_Without_Avatar_Should_Tag_The_Ciphertext()
+    {
+        var ciphertext = new byte[] { 1, 2, 3 };
+
+        _sut.Replace(Version, ciphertext, null);
+
+        _sut.ContentTag.Should().Be(Convert.ToHexStringLower(SHA256.HashData(ciphertext)));
     }
 
     [Theory]

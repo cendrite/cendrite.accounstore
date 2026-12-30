@@ -28,6 +28,11 @@ internal sealed class ProfileRepository(AccountStoreDbContext context) : IProfil
         return await query.FirstOrDefaultAsync(cancellationToken);
     }
 
+    public async Task<string?> GetContentTagAsync(ISpecification<Profile> spec, CancellationToken cancellationToken = default)
+    {
+        return await context.Profile.Where(spec.Criteria).Select(p => p.ContentTag).FirstOrDefaultAsync(cancellationToken);
+    }
+
     public Task DeleteAsync(Profile entity, CancellationToken cancellationToken = default)
     {
         context.Profile.Remove(entity);

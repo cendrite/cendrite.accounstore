@@ -16,7 +16,7 @@ partial class AccountStoreDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261221222358_add_recovery_box";
+    public override string LastMigrationId => "20261230120000_add_profile_content_tag";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -76,6 +76,12 @@ partial class AccountStoreDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("bytea")
                     .HasColumnName("ciphertext");
+
+                b.Property<string>("ContentTag")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("content_tag");
 
                 b.Property<DateTime>("Created")
                     .HasColumnType("timestamp with time zone")

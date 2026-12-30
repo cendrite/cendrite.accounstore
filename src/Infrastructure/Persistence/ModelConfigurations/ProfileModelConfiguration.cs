@@ -32,6 +32,11 @@ public sealed class ProfileModelConfiguration : BaseModelConfiguration<Profile>
         builder.Property(p => p.Avatar)
             .HasColumnName("avatar");
 
+        builder.Property(p => p.ContentTag)
+            .HasColumnName("content_tag")
+            .HasMaxLength(Profile.ContentTagLength)
+            .IsRequired();
+
         base.Configure(builder);
     }
 }
