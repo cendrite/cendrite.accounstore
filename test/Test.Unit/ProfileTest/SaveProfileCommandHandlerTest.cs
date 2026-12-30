@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Application.Abstractions;
 using Application.Contracts;
 using Application.Features.Profile.Commands.Save;
@@ -54,8 +55,21 @@ public class SaveProfileCommandHandlerTest
         result.Success.Should().BeTrue();
         profile.Version.Should().Be(new string('b', 64));
         profile.Avatar.Should().BeNull();
+        profile.ContentTag.Should().Be(Convert.ToHexStringLower(SHA256.HashData(new byte[100])));
         A.CallTo(() => _fakeRepo.CreateAsync(A<Profile>._, A<CancellationToken>._)).MustNotHaveHappened();
         A.CallTo(() => _fakeUow.SaveChangesAsync(A<CancellationToken>._)).MustHaveHappenedOnceExactly();
+    }
+
+    [Fact]
+    public async Task Handle_Given_Avatar_Should_Tag_The_Ciphertext_Followed_By_The_Avatar()
+    {
+        var userId = Guid.NewGuid();
+        var profile = new Profile(userId, new string('a', 64), new byte[100], null);
+        A.CallTo(() => _fakeRepo.GetByIdAsync(userId, A<CancellationToken>._)).Returns(profile);
+
+        await _sut.Handle(Command(userId) with { Ciphertext = [1, 2], Avatar = [3] }, CancellationToken.None);
+
+        profile.ContentTag.Should().Be(Convert.ToHexStringLower(SHA256.HashData(new byte[] { 1, 2, 3 })));
     }
 
     [Fact]

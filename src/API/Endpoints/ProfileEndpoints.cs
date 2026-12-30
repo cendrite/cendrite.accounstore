@@ -23,12 +23,18 @@ internal sealed class ProfileEndpoints : IEndpoint
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 
-        group.MapGet("/{version}", async (string version, ISender sender) =>
+        group.MapGet("/{version}", async (string version, [FromHeader(Name = "If-None-Match")] string? ifNoneMatch, ISender sender, HttpContext ctx) =>
             {
-                var result = await sender.Send(new GetProfileQuery(version));
-                return result.Success ? Results.Ok(result.RequiredValue) : result.ToProblemDetails();
+                var result = await sender.Send(new GetProfileQuery(version, ifNoneMatch?.Trim('"')));
+                if (!result.Success)
+                    return result.ToProblemDetails();
+
+                var profile = result.RequiredValue;
+                ctx.Response.Headers.ETag = $"\"{profile.ContentTag}\"";
+                return profile.Content is null ? Results.StatusCode(StatusCodes.Status304NotModified) : Results.Ok(profile.Content);
             })
-            .Produces<GetProfileDto>()
+            .Produces<ProfileContentDto>()
+            .Produces(StatusCodes.Status304NotModified)
             .ProducesProblem(StatusCodes.Status404NotFound);
     }
 }
